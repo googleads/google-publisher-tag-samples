@@ -1,0 +1,7 @@
+{
+  "name": "request-hooks",
+  "title": "Request hooks",
+  "description": "Run asynchronous tasks before each ad request.",
+  "skill": "Advanced",
+  "keywords": ["Events", "Multiple ads", "Targeting"]
+}

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<!--
+ @license
+ Copyright 2022 Google LLC. All Rights Reserved.
+ SPDX-License-Identifier: Apache-2.0
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Run asynchronous tasks before each ad request." />
+    <title>Request hooks</title>
+    <script
+      async
+      src="https://securepubads.g.doubleclick.net/tag/js/gpt.js"
+      crossorigin="anonymous"
+    ></script>
+    <script type="module" src="/sample.ts"></script>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 16px;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+
+      .controls button,
+      .controls a.button {
+        appearance: button;
+        background-color: #f8f9fa;
+        border: 1px solid #dadce0;
+        border-radius: 4px;
+        color: #202124;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 13px;
+        line-height: 1.4;
+        padding: 6px 12px;
+        text-decoration: none;
+      }
+
+      .status-panel {
+        margin-bottom: 16px;
+        max-width: 720px;
+      }
+
+      .instructions {
+        color: #3c4043;
+        font-size: 13px;
+        line-height: 1.5;
+        margin: 8px 0 0;
+      }
+
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+
+      th,
+      td {
+        border: 1px solid #dadce0;
+        padding: 8px;
+        text-align: left;
+      }
+
+      th {
+        background-color: #f1f3f4;
+      }
+
+      td.slot-name {
+        font-family: monospace;
+        font-weight: bold;
+      }
+
+      .ad-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+
+      .ad-label {
+        font-size: 13px;
+        margin-bottom: 4px;
+      }
+
+      .ad-slot {
+        border: 1px dashed #9aa0a6;
+        height: 250px;
+        width: 300px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="controls">
+      <button id="refreshSlot1Button">Refresh Slot 1</button>
+      <button id="refreshAllButton">Refresh All Slots</button>
+      <button id="toggleHookButton" data-registered="true">Unregister Hook</button>
+      <a class="button" href="https://www.example.com/">Navigate Away</a>
+    </div>
+
+    <div class="status-panel">
+      <table>
+        <thead>
+          <tr>
+            <th>Slot</th>
+            <th>Hook Status</th>
+            <th>Targeting Sent with Request</th>
+            <th>Requests</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="slot-name">slot-1</td>
+            <td id="slot-1-hook-status">Registered</td>
+            <td id="slot-1-targeting">Pending...</td>
+            <td id="slot-1-requests">0</td>
+          </tr>
+          <tr>
+            <td class="slot-name">slot-2</td>
+            <td id="slot-2-hook-status">Registered</td>
+            <td id="slot-2-targeting">Pending...</td>
+            <td id="slot-2-requests">0</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="instructions">
+        Use the buttons above to test manual refreshes, or open this demo in a standalone window,
+        wait for the ads to become viewable, click
+        <strong>Navigate Away</strong>, and use your browser's <strong>Back</strong> button to
+        observe GPT automatically re-running the request hook on back-forward cache restore.
+      </p>
+    </div>
+
+    <div class="ad-container">
+      <div class="ad-wrapper">
+        <div class="ad-label">Slot 1 (300x250)</div>
+        <div id="slot-1" class="ad-slot"></div>
+      </div>
+      <div class="ad-wrapper">
+        <div class="ad-label">Slot 2 (300x250)</div>
+        <div id="slot-2" class="ad-slot"></div>
+      </div>
+    </div>
+  </body>
+</html>

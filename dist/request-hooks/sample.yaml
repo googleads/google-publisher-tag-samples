@@ -1,0 +1,9 @@
+name: Request hooks
+description: Run asynchronous tasks before each ad request.
+authors:
+  - Google Publisher Tag Team
+skill: Advanced
+keywords:
+  - Events
+  - Multiple ads
+  - Targeting

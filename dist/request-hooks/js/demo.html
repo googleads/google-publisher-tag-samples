@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<!--
+ @license
+ Copyright 2022 Google LLC. All Rights Reserved.
+ SPDX-License-Identifier: Apache-2.0
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Run asynchronous tasks before each ad request." />
+    <title>Request hooks</title>
+    <script
+      async
+      src="https://securepubads.g.doubleclick.net/tag/js/gpt.js"
+      crossorigin="anonymous"
+    ></script>
+    <script>
+      window.googletag = window.googletag || { cmd: [] };
+
+      let adSlot1 = null;
+      let adSlot2 = null;
+      let unregisterRequestHook = null;
+      let hookInvocationCount = 0;
+      const slotRequestCounts = {};
+      const INTERESTS = ["adventure", "cruises", "rail", "beach"];
+
+      /**
+       * Simulates fetching custom targeting data from an asynchronous source
+       * before an ad request.
+       */
+      async function fetchTargetingData() {
+        await new Promise((resolve) => {
+          setTimeout(resolve, 150);
+        });
+
+        hookInvocationCount += 1;
+
+        return {
+          interest: INTERESTS[(hookInvocationCount - 1) % INTERESTS.length],
+          invocation: String(hookInvocationCount),
+        };
+      }
+
+      /**
+       * Registers an asynchronous request hook that sets custom targeting on
+       * every slot included in an outgoing ad request.
+       */
+      function registerCustomTargetingHook() {
+        if (unregisterRequestHook) return;
+
+        unregisterRequestHook = googletag.pubads().registerRequestHook(async ({ slots }) => {
+          const targetingData = await fetchTargetingData();
+
+          slots.forEach((slot) => {
+            slot.setConfig({
+              targeting: {
+                interest: targetingData.interest,
+                hook_invocation: targetingData.invocation,
+              },
+            });
+          });
+        }, "gpt-sample-custom-targeting-hook");
+      }
+
+      googletag.cmd.push(() => {
+        // Define ad slots.
+        adSlot1 = googletag
+          .defineSlot("/6355419/Travel/Europe", [300, 250], "slot-1")
+          .addService(googletag.pubads());
+        adSlot2 = googletag
+          .defineSlot("/6355419/Travel/Europe", [300, 250], "slot-2")
+          .addService(googletag.pubads());
+
+        // Register the request hook before requesting ads so it runs prior to
+        // both the initial ad request and any subsequent refreshes.
+        registerCustomTargetingHook();
+
+        // Enable Single Request Architecture (SRA), configure the maximum time
+        // GPT waits for registered request hooks to complete, and ensure automatic
+        // refreshes on back-forward cache (bfcache) restore remain enabled.
+        googletag.setConfig({
+          autoRefresh: {
+            backForwardCache: true,
+          },
+          requestHookTimeoutMs: "auto",
+          singleRequest: true,
+        });
+
+        // Listen for outgoing ad requests to inspect the targeting set by hooks.
+        googletag.pubads().addEventListener("slotRequested", (event) => {
+          updateSlotStatus(event.slot);
+        });
+
+        // Enable services.
+        googletag.enableServices();
+      });
+
+      function updateSlotStatus(slot) {
+        const slotId = slot.getSlotElementId();
+        slotRequestCounts[slotId] = (slotRequestCounts[slotId] || 0) + 1;
+
+        const targeting = slot.getConfig("targeting").targeting || {};
+        const entries = Object.entries(targeting)
+          .filter(([, value]) => value != null)
+          .map(([key, value]) => `${key}=${value}`);
+
+        document.getElementById(`${slotId}-hook-status`).textContent = unregisterRequestHook
+          ? "Registered"
+          : "Unregistered";
+        document.getElementById(`${slotId}-targeting`).textContent =
+          entries.length > 0 ? entries.join(", ") : "None";
+        document.getElementById(`${slotId}-requests`).textContent = String(
+          slotRequestCounts[slotId],
+        );
+      }
+
+      function refreshFirstSlot() {
+        if (!adSlot1) return;
+        googletag.cmd.push(() => {
+          googletag.pubads().refresh([adSlot1]);
+        });
+      }
+
+      function refreshAllSlots() {
+        googletag.cmd.push(() => {
+          googletag.pubads().refresh();
+        });
+      }
+
+      function toggleRequestHook() {
+        const button = this;
+        const isRegistered = button.getAttribute("data-registered") === "true";
+
+        googletag.cmd.push(() => {
+          if (isRegistered) {
+            // Unregister the hook from subsequent ad requests and clear hook keys.
+            unregisterRequestHook?.();
+            unregisterRequestHook = null;
+
+            for (const slot of [adSlot1, adSlot2]) {
+              slot?.setConfig({
+                targeting: {
+                  interest: null,
+                  hook_invocation: null,
+                },
+              });
+            }
+
+            button.setAttribute("data-registered", "false");
+            button.textContent = "Register Hook";
+          } else {
+            registerCustomTargetingHook();
+            button.setAttribute("data-registered", "true");
+            button.textContent = "Unregister Hook";
+          }
+
+          googletag.pubads().refresh();
+        });
+      }
+    </script>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 16px;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+
+      .controls button,
+      .controls a.button {
+        appearance: button;
+        background-color: #f8f9fa;
+        border: 1px solid #dadce0;
+        border-radius: 4px;
+        color: #202124;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 13px;
+        line-height: 1.4;
+        padding: 6px 12px;
+        text-decoration: none;
+      }
+
+      .status-panel {
+        margin-bottom: 16px;
+        max-width: 720px;
+      }
+
+      .instructions {
+        color: #3c4043;
+        font-size: 13px;
+        line-height: 1.5;
+        margin: 8px 0 0;
+      }
+
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+
+      th,
+      td {
+        border: 1px solid #dadce0;
+        padding: 8px;
+        text-align: left;
+      }
+
+      th {
+        background-color: #f1f3f4;
+      }
+
+      td.slot-name {
+        font-family: monospace;
+        font-weight: bold;
+      }
+
+      .ad-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+
+      .ad-label {
+        font-size: 13px;
+        margin-bottom: 4px;
+      }
+
+      .ad-slot {
+        border: 1px dashed #9aa0a6;
+        height: 250px;
+        width: 300px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="controls">
+      <button id="refreshSlot1Button">Refresh Slot 1</button>
+      <button id="refreshAllButton">Refresh All Slots</button>
+      <button id="toggleHookButton" data-registered="true">Unregister Hook</button>
+      <a class="button" href="https://www.example.com/">Navigate Away</a>
+    </div>
+
+    <div class="status-panel">
+      <table>
+        <thead>
+          <tr>
+            <th>Slot</th>
+            <th>Hook Status</th>
+            <th>Targeting Sent with Request</th>
+            <th>Requests</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="slot-name">slot-1</td>
+            <td id="slot-1-hook-status">Registered</td>
+            <td id="slot-1-targeting">Pending...</td>
+            <td id="slot-1-requests">0</td>
+          </tr>
+          <tr>
+            <td class="slot-name">slot-2</td>
+            <td id="slot-2-hook-status">Registered</td>
+            <td id="slot-2-targeting">Pending...</td>
+            <td id="slot-2-requests">0</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="instructions">
+        Use the buttons above to test manual refreshes, or open this demo in a standalone window,
+        wait for the ads to become viewable, click
+        <strong>Navigate Away</strong>, and use your browser's <strong>Back</strong> button to
+        observe GPT automatically re-running the request hook on back-forward cache restore.
+      </p>
+    </div>
+
+    <div class="ad-container">
+      <div class="ad-wrapper">
+        <div class="ad-label">Slot 1 (300x250)</div>
+        <div id="slot-1" class="ad-slot"></div>
+      </div>
+      <div class="ad-wrapper">
+        <div class="ad-label">Slot 2 (300x250)</div>
+        <div id="slot-2" class="ad-slot"></div>
+      </div>
+    </div>
+    <script>
+      googletag.cmd.push(function () {
+        // Request and render all previously defined ad slots. Registered request
+        // hooks automatically run and resolve before GPT sends the ad request.
+        googletag.display("slot-1");
+
+        // Register click event handlers.
+        document.getElementById("refreshSlot1Button").addEventListener("click", refreshFirstSlot);
+        document.getElementById("refreshAllButton").addEventListener("click", refreshAllSlots);
+        document.getElementById("toggleHookButton").addEventListener("click", toggleRequestHook);
+      });
+    </script>
+  </body>
+</html>
