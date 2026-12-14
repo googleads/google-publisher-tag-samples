@@ -7,8 +7,9 @@ method.
 When you register a request hook, GPT automatically invokes your callback before
 each outgoing ad request on the page, including initial [`display()`][ref_display]
 calls, manual [`refresh()`][ref_refresh] calls, lazy-loaded fetches, and
-GPT-managed refreshes. GPT passes the list of requested ad slots to each hook
-and runs all registered hooks in parallel within a global timeout that the
+GPT-managed refreshes. GPT passes the list of requested ad slots and the
+resolved timeout in milliseconds (`timeoutMs`) to each hook and runs all
+registered hooks in parallel within a global timeout that the
 [`requestHookTimeoutMs`][ref_request_hook_timeout_ms] property in the
 [`googletag.setConfig()`][ref_set_config] method controls. The following table
 lists the supported values for the `requestHookTimeoutMs` property:
@@ -17,7 +18,6 @@ lists the supported values for the `requestHookTimeoutMs` property:
 | --- | --- |
 | `"auto"` | Uses an optimized default timeout. GPT uses this default if you don't specify the `requestHookTimeoutMs` property. |
 | Positive number | Sets a custom timeout in milliseconds for all registered request hooks. |
-| `null` | Disables the timeout so that GPT waits indefinitely for all registered request hooks to resolve. Not recommended in production, because an unresolved hook prevents the ad request from proceeding. |
 
 If a registered hook exceeds the timeout or rejects, GPT logs a message in the
 [Google Publisher Console][guide_pubconsole] and proceeds with the ad request
